@@ -1,0 +1,34 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Lets one GitLab project update the landing zone, with no saved keys
+
+Resources:
+  # AWS learns to check the identity papers that GitLab signs
+  GitLab:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://gitlab.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: gitlab-landing-zone-deploy
+      Description: Used by the main branch of one GitLab project
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitLab
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                gitlab.com:aud: sts.amazonaws.com
+                gitlab.com:sub: project_path:tumentafranklin-rgb/aws-landing-zone:ref_type:branch:ref:main
+      ManagedPolicyArns:
+        - !Sub arn:aws:iam::${AWS::AccountId}:policy/landing-zone-builder
+
+Outputs:
+  RoleArn:
+    Value: !GetAtt DeployRole.Arn

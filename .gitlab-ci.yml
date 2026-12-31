@@ -1,0 +1,10 @@
+stages: [check]
+
+check:
+  stage: check
+  image: python:3.14-slim
+  tags: [landing-zone]
+  script:
+    - pip install --quiet cfn-lint==1.64.0
+    - cfn-lint templates/*.yaml iam/*.yaml
+    - echo "No mistakes"
