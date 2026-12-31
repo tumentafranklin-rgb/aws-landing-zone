@@ -7,9 +7,9 @@ check:
   stage: check
   image: python:3.14-slim
   script:
-    - pip install --quiet cfn-lint==1.64.0
+    - pip install --quiet cfn-lint==1.64.0 pytest==9.2.0
     - cfn-lint templates/*.yaml iam/*.yaml
-    - echo "No mistakes"
+    - python -m pytest -q tests
 
 deploy:
   stage: deploy
