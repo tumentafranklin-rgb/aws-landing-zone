@@ -1,10 +1,41 @@
-stages: [check]
+stages: [check, deploy]
+
+default:
+  tags: [landing-zone]
 
 check:
   stage: check
   image: python:3.14-slim
-  tags: [landing-zone]
   script:
     - pip install --quiet cfn-lint==1.64.0
     - cfn-lint templates/*.yaml iam/*.yaml
     - echo "No mistakes"
+
+deploy:
+  stage: deploy
+  image:
+    name: amazon/aws-cli:2.44.11
+    entrypoint: [""]
+  # Only from main, and only after a person clicks the button
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+  environment: aws
+  resource_group: aws
+  # GitLab signs an ID card for this job, and AWS swaps it for a temporary pass
+  id_tokens:
+    GITLAB_ID_CARD:
+      aud: sts.amazonaws.com
+  variables:
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/id-card
+    AWS_ROLE_SESSION_NAME: gitlab-$CI_PIPELINE_ID
+  script:
+    - (umask 077; printf '%s' "$GITLAB_ID_CARD" > "$AWS_WEB_IDENTITY_TOKEN_FILE")
+    - me=$(aws sts get-caller-identity --query Arn --output text)
+    - echo "Signed in as ${me##*:}"
+    - >
+      aws cloudformation deploy
+      --stack-name landing-zone-network
+      --template-file templates/network.yaml
+      --no-fail-on-empty-changeset

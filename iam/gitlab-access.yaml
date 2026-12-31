@@ -1,14 +1,9 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: Lets one GitLab project update the landing zone, with no saved keys
 
+# This account already has an OIDC connection to gitlab.com, and AWS allows
+# only one, so this role uses that connection instead of creating it
 Resources:
-  # AWS learns to check the identity papers that GitLab signs
-  GitLab:
-    Type: AWS::IAM::OIDCProvider
-    Properties:
-      Url: https://gitlab.com
-      ClientIdList: [sts.amazonaws.com]
-
   DeployRole:
     Type: AWS::IAM::Role
     Properties:
@@ -20,7 +15,7 @@ Resources:
         Statement:
           - Effect: Allow
             Principal:
-              Federated: !Ref GitLab
+              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/gitlab.com
             Action: sts:AssumeRoleWithWebIdentity
             Condition:
               StringEquals:

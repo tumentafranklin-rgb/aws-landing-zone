@@ -10,6 +10,7 @@ Resources:
       EnableDnsHostnames: true
       Tags:
         - {Key: Name, Value: landing-zone}
+        - {Key: ManagedBy, Value: gitlab}
 
   # Public: only the load balancer lives here
   PublicA:
